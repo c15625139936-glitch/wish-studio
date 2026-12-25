@@ -146,6 +146,7 @@
   .get-panel textarea{min-height:64px;resize:vertical}
   .qrbox{border:0;background:none;padding:6px 0 0;text-align:center;margin-top:20px}
   .qr-link{display:block;width:252px;max-width:78vw;margin:0 auto}
+  .wxpay-btn{display:none;align-items:center;justify-content:center;height:48px;padding:0 30px;margin:4px auto 16px;background:#9C3A30;color:#F7F2E7;font-size:15px;letter-spacing:.06em;text-decoration:none;border-radius:2px}
   .qrbox img{width:100%;height:auto;border:1px solid var(--hair);object-fit:contain;background:#fff;display:block}
   .qrbox p{font-size:12px;color:#7C7263;line-height:1.9;margin:14px auto 0;max-width:22em;letter-spacing:.5px}
   .png-acts{margin-top:18px;text-align:center}
@@ -367,15 +368,16 @@
       </div>
 
       <div class="qrbox" id="pay-wx">
-        <a class="qr-link" href="assets/wx-qr.png" target="_blank" rel="noopener"><img src="assets/wx-qr.png" alt="微信收款码 9.99"></a>
-        <p>¥9.99 · 固定金额<br>点一下图片看大图，长按识别付款</p>
-        <p class="qr-fine">识别不出来，就点开图 → 保存到相册 → 退出微信 → 扫一扫 → 从相册选这张</p>
+        <a class="wxpay-btn" id="wxPayBtn" href="https://payapp.wechatpay.cn/sjt/qr/AQHizEPqt93_eAXAfVBrMwW2" rel="noopener">微信付款 ¥9.99</a>
+        <a class="qr-link" href="assets/wx-qr.png" target="_blank" rel="noopener"><img src="assets/wx-qr.png" alt="微信经营收款码 9.99"></a>
+        <p>¥9.99 · 固定金额<br>在微信里点上面按钮直接付；也可以长按这个码</p>
+        <p class="qr-fine">这是经营收款码，内容是普通网址，长按能识别。识别不了就点开图保存到相册，用微信扫一扫 → 相册选这张</p>
       </div>
 
       <div class="qrbox" id="pay-ali" style="display:none">
         <a class="qr-link" href="assets/ali-qr.png" target="_blank" rel="noopener"><img src="assets/ali-qr.png" alt="支付宝收款码 9.99"></a>
-        <p>¥9.99 · 固定金额<br>点一下图片看大图，长按识别付款</p>
-        <p class="qr-fine">在微信里打开的，点开图保存后，退出到支付宝 → 扫一扫 → 相册选图</p>
+        <p>¥9.99 · 固定金额<br>点一下图片看大图，长按就能识别</p>
+        <p class="qr-fine">支付宝码是普通网址，长按识别或截图再扫都行；在微信里长按没反应的，保存到相册后用支付宝扫一扫选图</p>
       </div>
     </div>
 
@@ -785,20 +787,27 @@ document.getElementById('orderBtn').addEventListener('click', function(){ locati
 /* 容器感知：豆包内长按不出识别项，微信内点开大图可长按识别 */
 (function(){
   var UA = navigator.userAgent || '';
-  var env = /MicroMessenger/i.test(UA) ? 'wx'
-          : (/doubao|aweme|bytedance|ByteLocale|newsarticle/i.test(UA) ? 'db' : 'other');
+  var env = /doubao|aweme|bytedance|ByteLocale|newsarticle|ttwebview/i.test(UA) ? 'db'
+          : (/MicroMessenger/i.test(UA) ? 'wx' : 'other');
   var box = document.getElementById('envTip');
   if(!box) return;
   var txt = {
     db: '<b>你现在在豆包内打开</b>这里的图片长按不会出现「识别二维码」这一项。点下面按钮复制链接，粘到微信或浏览器里再打开；不想切，就长按图片保存，去扫一扫相册选图。',
-    wx: '<b>你现在在微信里</b>点一下二维码进大图后长按，会出现「识别图中二维码」，点了就能付。没有这一项，就长按保存，退出微信后用扫一扫从相册选。',
-    other: '<b>直接扫</b>长按识别，或截图后用微信、支付宝扫一扫。付款后回到本页上传截图即可领取。'
+    wx: '<b>你现在在微信里</b>直接点上面「微信付款 ¥9.99」，一步进付款页。按钮没反应，就长按下面的码，或保存到相册用「扫一扫 → 相册」选图。',
+    other: '<b>直接扫</b>支付宝码长按就能识别；微信码长按存相册后用微信扫一扫选图。付款后回本页上传截图即可领取。'
   }[env];
   box.innerHTML = txt + '<button class="env-copy" id="copyLink">复制本页链接</button>';
   document.getElementById('copyLink').addEventListener('click', function(){
     copy(location.href, '链接已复制，粘到微信或浏览器打开');
     track('copy_link', { env: env });
   });
+  if(env === 'wx'){
+    var wb = document.getElementById('wxPayBtn');
+    if(wb){
+      wb.style.display = 'inline-flex';
+      wb.addEventListener('click', function(){ track('pay_click', { env: env }); });
+    }
+  }
   if(env === 'db'){
     Array.prototype.forEach.call(document.querySelectorAll('.qr-link'), function(a){
       a.addEventListener('click', function(e){
